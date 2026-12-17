@@ -26,12 +26,39 @@ flowchart LR
 ## Requirements
 
 - nginx with the `auth_request` module (included in the Ubuntu and Debian `nginx` packages).
-- croc and croc-web, running as in [`deploy/`](deploy/).
+- [croc and croc-web](https://github.com/schollz/croc/releases) 11.7.4 or later, running as in [`deploy/`](deploy/).
 - Go 1.25 or newer, only to build from source.
 
 ## Install
 
-### Homebrew (macOS and Linux)
+### On the Linux server
+
+Every [release](https://github.com/obay/croc-login/releases/latest) has archives for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt`. Each archive holds the `croc-login` binary, this README, the license and the [`deploy/`](deploy/) files. On the server, install croc and croc-web, then croc-login:
+
+```sh
+CROC=11.7.4
+BASE=https://github.com/schollz/croc/releases/download/v$CROC
+curl -fLO "$BASE/croc_v${CROC}_Linux-64bit.tar.gz"
+curl -fLO "$BASE/croc-web_v${CROC}_Linux-amd64.tar.gz"
+curl -fLO "$BASE/croc_v${CROC}_checksums.txt"
+sha256sum --check --ignore-missing "croc_v${CROC}_checksums.txt"
+
+VERSION=0.1.1
+BASE=https://github.com/obay/croc-login/releases/download/v$VERSION
+curl -fLO "$BASE/croc-login_${VERSION}_linux_amd64.tar.gz"
+curl -fL "$BASE/checksums.txt" -o croc-login_checksums.txt
+sha256sum --check --ignore-missing croc-login_checksums.txt
+
+sudo mkdir -p /opt/croc
+sudo tar -xzf "croc_v${CROC}_Linux-64bit.tar.gz" -C /opt/croc --no-same-owner croc
+sudo tar -xzf "croc-web_v${CROC}_Linux-amd64.tar.gz" -C /opt/croc --no-same-owner croc-web
+tar -xzf "croc-login_${VERSION}_linux_amd64.tar.gz"
+sudo install -m 755 croc-login /opt/croc/croc-login
+```
+
+Every checksum line must say `OK`. On an arm64 server, use the `Linux-ARM64` and `linux_arm64` archives.
+
+### Homebrew (macOS)
 
 ```sh
 brew install --cask obay/tap/croc-login
@@ -42,15 +69,6 @@ brew install --cask obay/tap/croc-login
 ```sh
 scoop bucket add obay https://github.com/obay/scoop-bucket
 scoop install obay/croc-login
-```
-
-### Download
-
-Every [release](https://github.com/obay/croc-login/releases/latest) has archives for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt`. Each archive holds the `croc-login` binary, this README, the license and the [`deploy/`](deploy/) files. On a Linux server:
-
-```sh
-tar xzf croc-login_*_linux_amd64.tar.gz
-sudo install -m 755 croc-login /opt/croc/croc-login
 ```
 
 ### Build from source
@@ -92,18 +110,21 @@ croc-login reads three environment variables:
 | `deploy/croc-web.service`   | croc-web on `127.0.0.1:9024`, pointed at the relay                       |
 | `deploy/croc-relay.service` | the croc relay, on the private address only                              |
 
-1. Put the binaries in `/opt/croc/` and the TLS certificate and key in `/opt/croc/tls/`.
-2. Write the password to `/opt/croc/password`, readable by root only: `install -m 600 /dev/null /opt/croc/password`, then edit it.
-3. Copy the units to `/etc/systemd/system/` and run `systemctl daemon-reload && systemctl enable --now croc-relay croc-web croc-login`.
-4. Copy `croc.conf` to `/etc/nginx/conf.d/`, then run `nginx -t && systemctl reload nginx`.
-5. Open `https://files.example.com/`: you should get the sign-in page.
+1. Install the binaries in `/opt/croc/` as above, and put the TLS certificate and key in `/opt/croc/tls/` as `cert.pem` and `key.pem`.
+2. Write the password, at least 12 characters, to `/opt/croc/password`, readable by root only: `sudo install -m 600 /dev/null /opt/croc/password`, then edit it.
+3. Copy the units to `/etc/systemd/system/` and run `sudo systemctl daemon-reload && sudo systemctl enable --now croc-relay croc-web croc-login`.
+4. Copy `croc.conf` to `/etc/nginx/conf.d/`, then run `sudo nginx -t && sudo systemctl reload nginx`.
+5. Check that a signed-out visitor gets nothing: `curl -s -o /dev/null -w '%{http_code}\n' https://files.example.com/config.js` must print `401`.
+6. Open `https://files.example.com/`, sign in, and send a file. On the receiving computer, run `CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009`, with the words after `code=` in the share link.
+
+Keep nginx on port 443. croc-login refuses a sign-in whose `Origin` does not match `Host`, and nginx's `$host` leaves out the port, so on any other port every sign-in is refused. If you need another port, use `$http_host` instead of `$host` in the `/login` block.
 
 ## Limits
 
 - **It protects the website, not the relay.** Anyone who can reach the relay's address can still use it with the croc command line. Keep the relay on a private network, or behind a firewall.
 - **`croc store` does not work** through the sign-in page.
 - **One user.** There is one username and one password; there are no accounts, roles or sign-out button.
-- **The receiver must pass `--relay`.** Someone receiving on the command line uses `croc --relay 10.0.0.5:9009 <code>`, because the default public relay knows nothing about your transfers.
+- **The receiver must pass `--relay`.** Someone receiving on the command line runs `CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009`. Without `--relay`, croc asks the website for its relay settings, and the website is behind the sign-in page.
 - **A restart signs everyone out**, because the session key lives only in memory.
 
 ## License
