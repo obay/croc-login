@@ -26,7 +26,7 @@ flowchart LR
 ## Requirements
 
 - nginx with the `auth_request` module (included in the Ubuntu and Debian `nginx` packages).
-- [croc and croc-web](https://github.com/schollz/croc/releases) 11.7.4 or later, running as in [`deploy/`](deploy/).
+- [croc and croc-web](https://github.com/schollz/croc/releases) 11.7.4 or later, running as in [`deploy/`](deploy/), and croc 11.7.4 or later on the receiving computer.
 - Go 1.25 or newer, only to build from source.
 
 ## Install
@@ -157,7 +157,7 @@ To update a Homebrew install, run `brew upgrade croc croc-login`, then `sudo sys
 - **It protects the website, not the relay.** Anyone who can reach the relay's address can still use it with the croc command line. Keep the relay on a private network, or behind a firewall.
 - **`croc store` does not work** through the sign-in page.
 - **One user.** There is one username and one password; there are no accounts, roles or sign-out button.
-- **The receiver must pass `--relay`.** Someone receiving on the command line runs `CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009`. Without `--relay`, croc asks the website for its relay settings, and the website is behind the sign-in page.
+- **The receiver must pass `--relay`, and the code in `CROC_SECRET`.** Someone receiving on the command line runs `CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009`. croc refuses the code as an argument, as in `croc <code words>`, unless classic mode is on. Without `--relay`, even when given the whole share link, croc asks the website for its relay settings; the website is behind the sign-in page, so croc stops with `HTTP 401`.
 - **A restart signs everyone out**, because the session key lives only in memory.
 
 ## License
