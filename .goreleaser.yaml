@@ -32,6 +32,41 @@ archives:
       - goos: windows
         formats: [zip]
 
+# Debian and RPM packages for the Linux server. They install croc-login in
+# /opt/croc, its systemd unit, and the example nginx site and croc units in
+# /usr/share/croc-login. Nothing is enabled or started: the admin sets the
+# password, the user and the hostname first, as postinstall prints.
+nfpms:
+  - id: croc-login
+    package_name: croc-login
+    vendor: obay
+    homepage: "https://github.com/obay/croc-login"
+    maintainer: "obay <ahmad.obay@gmail.com>"
+    description: "A sign-in page in front of a self-hosted croc-web, via nginx auth_request"
+    license: MIT
+    section: net
+    formats: [deb, rpm]
+    bindir: /opt/croc
+    recommends:
+      - nginx
+    contents:
+      - src: deploy/croc-login.service
+        dst: /usr/lib/systemd/system/croc-login.service
+      - src: deploy/croc.conf
+        dst: /usr/share/croc-login/croc.conf
+      - src: deploy/croc-web.service
+        dst: /usr/share/croc-login/croc-web.service
+      - src: deploy/croc-relay.service
+        dst: /usr/share/croc-login/croc-relay.service
+      - src: README.md
+        dst: /usr/share/croc-login/README.md
+      - src: LICENSE
+        dst: /usr/share/croc-login/LICENSE
+    scripts:
+      postinstall: deploy/package/postinstall.sh
+      preremove: deploy/package/preremove.sh
+      postremove: deploy/package/postremove.sh
+
 checksum:
   name_template: "checksums.txt"
 
