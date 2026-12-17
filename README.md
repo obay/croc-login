@@ -58,6 +58,30 @@ sudo install -m 755 croc-login /opt/croc/croc-login
 
 Every checksum line must say `OK`. On an arm64 server, use the `Linux-ARM64` and `linux_arm64` archives.
 
+### On the Linux server, with Homebrew
+
+If the server has [Homebrew](https://brew.sh/), which on Linux installs into `/home/linuxbrew/.linuxbrew`, install croc and croc-login with it, as the user that runs Homebrew:
+
+```sh
+brew install croc
+brew install --cask obay/tap/croc-login
+croc --version
+```
+
+croc-web has no Homebrew package, so it still comes from croc's release, in `/opt/croc`. Use the version that `croc --version` shows:
+
+```sh
+CROC=11.7.4
+BASE=https://github.com/schollz/croc/releases/download/v$CROC
+curl -fLO "$BASE/croc-web_v${CROC}_Linux-amd64.tar.gz"
+curl -fLO "$BASE/croc_v${CROC}_checksums.txt"
+sha256sum --check --ignore-missing "croc_v${CROC}_checksums.txt"
+sudo mkdir -p /opt/croc
+sudo tar -xzf "croc-web_v${CROC}_Linux-amd64.tar.gz" -C /opt/croc --no-same-owner croc-web
+```
+
+Use the units in [`deploy/homebrew/`](deploy/homebrew/) for croc and croc-login, as described under [Deploy](#deploy).
+
 ### Homebrew (macOS)
 
 ```sh
@@ -110,14 +134,23 @@ croc-login reads three environment variables:
 | `deploy/croc-web.service`   | croc-web on `127.0.0.1:9024`, pointed at the relay                       |
 | `deploy/croc-relay.service` | the croc relay, on the private address only                              |
 
-1. Install the binaries in `/opt/croc/` as above, and put the TLS certificate and key in `/opt/croc/tls/` as `cert.pem` and `key.pem`.
+[`deploy/homebrew/`](deploy/homebrew/) holds the two units that change when croc and croc-login are installed with Homebrew on the server. They run the programs from `/home/linuxbrew/.linuxbrew/bin`, and replace `ProtectHome=yes` with `ProtectHome=tmpfs` and `BindReadOnlyPaths=/home/linuxbrew/.linuxbrew`: the service sees an empty `/home` with only Homebrew's folder in it, read-only. croc-web, the password and the TLS files stay in `/opt/croc`.
+
+| File                                 | What it runs                                         |
+| ------------------------------------ | ---------------------------------------------------- |
+| `deploy/homebrew/croc-login.service` | croc-login from Homebrew, otherwise as `deploy/`     |
+| `deploy/homebrew/croc-relay.service` | the croc relay from Homebrew, otherwise as `deploy/` |
+
+1. Install the programs as above, and put the TLS certificate and key in `/opt/croc/tls/` as `cert.pem` and `key.pem`.
 2. Write the password, at least 12 characters, to `/opt/croc/password`, readable by root only: `sudo install -m 600 /dev/null /opt/croc/password`, then edit it.
-3. Copy the units to `/etc/systemd/system/` and run `sudo systemctl daemon-reload && sudo systemctl enable --now croc-relay croc-web croc-login`.
+3. Copy the units to `/etc/systemd/system/`: with Homebrew, `deploy/homebrew/croc-relay.service`, `deploy/homebrew/croc-login.service` and `deploy/croc-web.service`; otherwise the three in `deploy/`. Then run `sudo systemctl daemon-reload && sudo systemctl enable --now croc-relay croc-web croc-login`.
 4. Copy `croc.conf` to `/etc/nginx/conf.d/`, then run `sudo nginx -t && sudo systemctl reload nginx`.
 5. Check that a signed-out visitor gets nothing: `curl -s -o /dev/null -w '%{http_code}\n' https://files.example.com/config.js` must print `401`.
 6. Open `https://files.example.com/`, sign in, and send a file. On the receiving computer, run `CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009`, with the words after `code=` in the share link.
 
 Keep nginx on port 443. croc-login refuses a sign-in whose `Origin` does not match `Host`, and nginx's `$host` leaves out the port, so on any other port every sign-in is refused. If you need another port, use `$http_host` instead of `$host` in the `/login` block.
+
+To update a Homebrew install, run `brew upgrade croc croc-login`, then `sudo systemctl restart croc-relay croc-login`. Restarting croc-login signs everyone out.
 
 ## Limits
 
