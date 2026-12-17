@@ -1,0 +1,23 @@
+[Unit]
+Description=croc relay (private address only)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/home/linuxbrew/.linuxbrew/bin/croc relay --host 10.0.0.5
+DynamicUser=yes
+PrivateTmp=yes
+ProtectHome=tmpfs
+BindReadOnlyPaths=/home/linuxbrew/.linuxbrew
+ProtectSystem=strict
+NoNewPrivileges=yes
+Environment=HOME=/tmp
+WorkingDirectory=/tmp
+Restart=always
+RestartSec=5
+OOMScoreAdjust=800
+MemoryMax=90M
+
+[Install]
+WantedBy=multi-user.target
