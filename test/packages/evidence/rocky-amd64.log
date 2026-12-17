@@ -1,0 +1,60 @@
+
+==> System: Rocky Linux 9.9 (Blue Onyx), x86_64, systemd 252
+
+==> dnf install croc-login_v0.1.2-next_linux_amd64.rpm
+
+Installed:
+  croc-login-0.1.2~next-1.x86_64                                                
+  logrotate-3.18.0-12.el9.x86_64                                                
+  nginx-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                                    
+  nginx-core-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                               
+  nginx-filesystem-2:1.20.1-32.el9_9.2.rocky.0.1.noarch                         
+  rocky-logos-httpd-90.17-1.el9.noarch                                          
+
+ok: package installed
+
+==> Installed files
+ok: /usr/lib/systemd/system/croc-login.service
+ok: /usr/share/croc-login/croc.conf
+ok: /usr/share/croc-login/croc-web.service
+ok: /usr/share/croc-login/croc-relay.service
+ok: no nginx site installed
+
+==> Nothing enabled or started
+ok: croc-login is-enabled: disabled
+ok: croc-login is-active: inactive
+
+==> Documented setup with the example values
+croc-web_v11.7.4_Linux-amd64.tar.gz: OK
+croc_v11.7.4_Linux-64bit.tar.gz: OK
+note: systemd credentials are unavailable here (container); croc-login reads /opt/croc/password directly
+Created symlink /etc/systemd/system/multi-user.target.wants/croc-relay.service → /etc/systemd/system/croc-relay.service.
+Created symlink /etc/systemd/system/multi-user.target.wants/croc-web.service → /etc/systemd/system/croc-web.service.
+Created symlink /etc/systemd/system/multi-user.target.wants/croc-login.service → /usr/lib/systemd/system/croc-login.service.
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+ok: croc-relay active
+ok: croc-web active
+ok: croc-login active
+ok: nginx active
+
+==> Sign-in page through nginx
+ok: signed-out GET /config.js: 401
+ok: signed-out GET / shows the sign-in form
+ok: wrong password refused: 401
+ok: sign-in: 303 and a session cookie
+ok: signed-in GET /config.js: 200 (croc-web)
+
+==> Remove the package
+
+Removed:
+  croc-login-0.1.2~next-1.x86_64                                                
+  logrotate-3.18.0-12.el9.x86_64                                                
+  nginx-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                                    
+  nginx-core-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                               
+  nginx-filesystem-2:1.20.1-32.el9_9.2.rocky.0.1.noarch                         
+  rocky-logos-httpd-90.17-1.el9.noarch                                          
+
+ok: removed; croc-login is inactive
+
+ALL CHECKS PASSED on Rocky Linux 9.9 (Blue Onyx) x86_64
