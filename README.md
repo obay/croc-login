@@ -6,10 +6,13 @@ It is one Go file with no dependencies outside the standard library.
 
 ## How it fits together
 
-```text
-browser ──HTTPS──> nginx :443 ──auth_request /check──> croc-login 127.0.0.1:9023
-                     │
-                     └── signed in ──> croc-web 127.0.0.1:9024 ──> croc relay 10.0.0.5:9009
+```mermaid
+flowchart LR
+    browser["Browser"] -- HTTPS --> nginx["nginx :443"]
+    nginx -- "auth_request /check" --> login["croc-login<br/>127.0.0.1:9023"]
+    login -. "401: sign-in page" .-> nginx
+    nginx -- "signed in" --> web["croc-web<br/>127.0.0.1:9024"]
+    web --> relay["croc relay<br/>10.0.0.5:9009"]
 ```
 
 - `GET /check` answers `204` for a valid session and `401` otherwise. nginx turns the `401` into the sign-in page.
