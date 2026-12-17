@@ -1,0 +1,22 @@
+[Unit]
+Description=croc website (loopback, behind nginx)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/opt/croc/croc-web --bind 127.0.0.1:9024 --relays 10.0.0.5:9009 files.example.com
+DynamicUser=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+Environment=HOME=/tmp
+WorkingDirectory=/tmp
+Restart=always
+RestartSec=5
+OOMScoreAdjust=800
+MemoryMax=90M
+
+[Install]
+WantedBy=multi-user.target
