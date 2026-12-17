@@ -1,0 +1,22 @@
+[Unit]
+Description=croc sign-in page (loopback, asked by nginx)
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/home/linuxbrew/.linuxbrew/bin/croc-login
+Environment=LISTEN=127.0.0.1:9023
+Environment=LOGIN_USER=ada
+Environment=LOGIN_PASSWORD_FILE=%d/password
+LoadCredential=password:/opt/croc/password
+DynamicUser=yes
+PrivateTmp=yes
+ProtectHome=tmpfs
+BindReadOnlyPaths=/home/linuxbrew/.linuxbrew
+ProtectSystem=strict
+NoNewPrivileges=yes
+Restart=always
+RestartSec=5
+MemoryMax=40M
+
+[Install]
+WantedBy=multi-user.target
