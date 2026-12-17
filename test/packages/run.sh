@@ -10,6 +10,8 @@ set -eu
 cd "$(dirname "$0")/../.."
 EVIDENCE=test/packages/evidence
 mkdir -p "$EVIDENCE"
+# Keep buildx state out of ~/.docker, which may be read-only here.
+export BUILDX_CONFIG="${BUILDX_CONFIG:-${TMPDIR:-/tmp}/croc-login-buildx}"
 
 if [ "${SKIP_BUILD:-}" != 1 ]; then
     goreleaser release --snapshot --clean --skip=publish
@@ -25,9 +27,8 @@ image() { # distro arch
 one() { # distro arch
     distro=$1 arch=$2 name="croc-login-test-$1-$2"
     case $distro in
-        ubuntu) pkg=$(ls dist/croc-login_*_"$arch".deb) ;;
-        rocky)  case $arch in amd64) a=x86_64 ;; arm64) a=aarch64 ;; esac
-                pkg=$(ls dist/croc-login-*."$a".rpm) ;;
+        ubuntu) pkg=$(ls dist/croc-login_*_linux_"$arch".deb) ;;
+        rocky)  pkg=$(ls dist/croc-login_*_linux_"$arch".rpm) ;;
     esac
     image "$distro" "$arch"
     docker rm -f "$name" >/dev/null 2>&1 || true
