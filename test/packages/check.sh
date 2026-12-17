@@ -29,7 +29,7 @@ else
     step "dnf install $(basename "$PKG")"
     dnf install -y -q "$PKG"
     rpm -q croc-login >/dev/null || fail "croc-login is not installed"
-    install_deps() { dnf install -y -q nginx curl openssl iproute tar >/dev/null; }
+    install_deps() { dnf install -y -q nginx openssl iproute tar >/dev/null; }
     remove_pkg() { dnf remove -y -q croc-login; }
 fi
 pass "package installed"
@@ -57,18 +57,21 @@ pass "croc-login is-active: $state"
 
 step "Documented setup with the example values"
 install_deps
+# croc publishes croc-web for Linux amd64 only. On arm64 the test runs
+# without croc-web: a signed-in request then reaches nginx's proxy and gets 502.
 case $(uname -m) in
-    x86_64)  CROC_ARCH=Linux-64bit;  WEB_ARCH=Linux-amd64 ;;
-    aarch64) CROC_ARCH=Linux-ARM64;  WEB_ARCH=Linux-ARM64 ;;
+    x86_64)  CROC_ARCH=Linux-64bit; WEB=yes ;;
+    aarch64) CROC_ARCH=Linux-ARM64; WEB=no ;;
 esac
 cd /root
 BASE=https://github.com/schollz/croc/releases/download/v$CROC
 curl -fsSLO "$BASE/croc_v${CROC}_${CROC_ARCH}.tar.gz"
-curl -fsSLO "$BASE/croc-web_v${CROC}_${WEB_ARCH}.tar.gz"
+[ $WEB = no ] || curl -fsSLO "$BASE/croc-web_v${CROC}_Linux-amd64.tar.gz"
 curl -fsSLO "$BASE/croc_v${CROC}_checksums.txt"
 sha256sum --check --ignore-missing "croc_v${CROC}_checksums.txt"
 tar -xzf "croc_v${CROC}_${CROC_ARCH}.tar.gz" -C /opt/croc --no-same-owner croc
-tar -xzf "croc-web_v${CROC}_${WEB_ARCH}.tar.gz" -C /opt/croc --no-same-owner croc-web
+[ $WEB = no ] || tar -xzf "croc-web_v${CROC}_Linux-amd64.tar.gz" -C /opt/croc --no-same-owner croc-web
+[ $WEB = yes ] || echo "note: no croc-web for $(uname -m) upstream; testing without it"
 
 # The relay's private address, on loopback in the container.
 ip addr add 10.0.0.5/32 dev lo
@@ -83,9 +86,24 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=files.example.com \
 mkdir -p /etc/systemd/system/croc-login.service.d
 printf '[Service]\nEnvironment=LOGIN_USER=ada\n' > /etc/systemd/system/croc-login.service.d/override.conf
 
-cp /usr/share/croc-login/croc-relay.service /usr/share/croc-login/croc-web.service /etc/systemd/system/
+# systemd cannot set up credentials (LoadCredential) inside a Docker
+# container. Only there, pass the password file directly instead; on a VM
+# the unit runs exactly as packaged.
+if ! systemd-run --wait --quiet -p LoadCredential=p:/opt/croc/password \
+        sh -c 'test -s "$CREDENTIALS_DIRECTORY/p"' >/dev/null 2>&1; then
+    echo "note: systemd credentials are unavailable here (container); croc-login reads /opt/croc/password directly"
+    printf '[Service]\nLoadCredential=\nDynamicUser=no\nEnvironment=LOGIN_PASSWORD_FILE=/opt/croc/password\n' \
+        > /etc/systemd/system/croc-login.service.d/container.conf
+else
+    echo "note: systemd credentials work; croc-login runs as packaged"
+fi
+
+if [ $WEB = yes ]; then SERVICES="croc-relay croc-web croc-login"; else SERVICES="croc-relay croc-login"; fi
+for s in $SERVICES; do
+    [ $s = croc-login ] || cp /usr/share/croc-login/$s.service /etc/systemd/system/
+done
 systemctl daemon-reload
-systemctl enable --now croc-relay croc-web croc-login
+systemctl enable --now $SERVICES
 
 cp /usr/share/croc-login/croc.conf /etc/nginx/conf.d/
 # Ubuntu's default site also answers on port 80 only; nothing to remove.
@@ -93,7 +111,7 @@ nginx -t
 systemctl enable nginx >/dev/null 2>&1 || true
 systemctl restart nginx
 sleep 2
-for s in croc-relay croc-web croc-login nginx; do
+for s in $SERVICES nginx; do
     [ "$(systemctl is-active $s)" = active ] || { journalctl -u $s --no-pager | tail -20; fail "$s not active"; }
     pass "$s active"
 done
@@ -106,7 +124,7 @@ code=$($C -o /dev/null -w '%{http_code}' $U/config.js)
 [ "$code" = 401 ] || fail "signed-out /config.js gave $code"
 pass "signed-out GET /config.js: $code"
 
-$C $U/ | grep -q 'name="password"' || fail "signed-out / has no sign-in form"
+$C -H 'Accept: text/html' $U/ | grep -q 'name="password"' || fail "signed-out / has no sign-in form"
 pass "signed-out GET / shows the sign-in form"
 
 code=$($C -o /dev/null -w '%{http_code}' -H "Origin: $U" \
@@ -122,8 +140,13 @@ cookie=$(echo "$hdr" | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\).*/\1/
 pass "sign-in: 303 and a session cookie"
 
 code=$($C -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" $U/config.js)
-[ "$code" = 200 ] || fail "signed-in /config.js gave $code"
-pass "signed-in GET /config.js: $code (croc-web)"
+if [ $WEB = yes ]; then
+    [ "$code" = 200 ] || fail "signed-in /config.js gave $code"
+    pass "signed-in GET /config.js: $code (croc-web)"
+else
+    [ "$code" = 502 ] || fail "signed-in /config.js gave $code, expected 502 without croc-web"
+    pass "signed-in GET /config.js: $code (passed the sign-in check; no croc-web to answer)"
+fi
 
 step "Remove the package"
 remove_pkg
