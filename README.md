@@ -1,5 +1,7 @@
 # croc-login
 
+[![Test](https://github.com/obay/croc-login/actions/workflows/test.yml/badge.svg)](https://github.com/obay/croc-login/actions/workflows/test.yml) [![Release](https://github.com/obay/croc-login/actions/workflows/release.yml/badge.svg)](https://github.com/obay/croc-login/actions/workflows/release.yml) [![Latest release](https://img.shields.io/github/v/release/obay/croc-login)](https://github.com/obay/croc-login/releases/latest) [![Go version](https://img.shields.io/github/go-mod/go-version/obay/croc-login)](https://go.dev/) [![Go Report Card](https://goreportcard.com/badge/github.com/obay/croc-login)](https://goreportcard.com/report/github.com/obay/croc-login) [![License: MIT](https://img.shields.io/github/license/obay/croc-login)](LICENSE) [![Homebrew](https://img.shields.io/badge/homebrew-obay%2Ftap-orange?logo=homebrew)](https://github.com/obay/homebrew-tap) [![Scoop](https://img.shields.io/badge/scoop-obay-blue)](https://github.com/obay/scoop-bucket) [![Downloads](https://img.shields.io/github/downloads/obay/croc-login/total)](https://github.com/obay/croc-login/releases)
+
 A sign-in page in front of a self-hosted [croc](https://github.com/schollz/croc) web front end (croc-web). nginx asks croc-login about every request with `auth_request`; signed-in visitors reach croc-web, and signed-out visitors get the sign-in page instead. File data never passes through croc-login.
 
 It is one Go file with no dependencies outside the standard library.
@@ -23,11 +25,35 @@ flowchart LR
 
 ## Requirements
 
-- Go 1.25 or newer, to build.
 - nginx with the `auth_request` module (included in the Ubuntu and Debian `nginx` packages).
 - croc and croc-web, running as in [`deploy/`](deploy/).
+- Go 1.25 or newer, only to build from source.
 
-## Build
+## Install
+
+### Homebrew (macOS and Linux)
+
+```sh
+brew install --cask obay/tap/croc-login
+```
+
+### Scoop (Windows)
+
+```sh
+scoop bucket add obay https://github.com/obay/scoop-bucket
+scoop install obay/croc-login
+```
+
+### Download
+
+Every [release](https://github.com/obay/croc-login/releases/latest) has archives for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt`. Each archive holds the `croc-login` binary, this README, the license and the [`deploy/`](deploy/) files. On a Linux server:
+
+```sh
+tar xzf croc-login_*_linux_amd64.tar.gz
+sudo install -m 755 croc-login /opt/croc/croc-login
+```
+
+### Build from source
 
 ```sh
 git clone https://github.com/obay/croc-login.git
