@@ -31,7 +31,26 @@ flowchart LR
 
 ## Install
 
-### On the Linux server
+### On the Linux server, with apt or dnf
+
+Every [release](https://github.com/obay/croc-login/releases/latest) from v0.2.0 on has a `.deb` and an `.rpm` for Linux amd64 and arm64. On Debian or Ubuntu:
+
+```sh
+VERSION=0.2.0
+BASE=https://github.com/obay/croc-login/releases/download/v$VERSION
+curl -fLO "$BASE/croc-login_${VERSION}_linux_amd64.deb"
+curl -fL "$BASE/checksums.txt" -o croc-login_checksums.txt
+sha256sum --check --ignore-missing croc-login_checksums.txt
+sudo apt install "./croc-login_${VERSION}_linux_amd64.deb"
+```
+
+On Fedora, Rocky Linux or RHEL, download `croc-login_${VERSION}_linux_amd64.rpm` the same way and run `sudo dnf install "./croc-login_${VERSION}_linux_amd64.rpm"`. On an arm64 server, use the `linux_arm64` package.
+
+The package puts `croc-login` in `/opt/croc` and its unit in `/usr/lib/systemd/system/croc-login.service`, and copies the example nginx site and the croc-web and relay units to `/usr/share/croc-login/`. It also installs nginx, as a recommended package. It does not enable or start anything, and it adds no nginx site: croc-login needs a password, a username and your hostname first. The install prints the next steps, which are the ones under [Deploy](#deploy). croc and croc-web still come from croc's release, in `/opt/croc`, as below.
+
+Removing the package stops and disables croc-login. Installing a newer package restarts croc-login if it is running, which signs everyone out.
+
+### On the Linux server, from the archives
 
 Every [release](https://github.com/obay/croc-login/releases/latest) has archives for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt`. Each archive holds the `croc-login` binary, this README, the license and the [`deploy/`](deploy/) files. On the server, install croc and croc-web, then croc-login:
 
@@ -111,7 +130,9 @@ To build on one machine for a Linux server: `GOOS=linux GOARCH=amd64 go build -o
 go test ./...
 ```
 
-The test signs in through the handler and checks the signed-out answer, that the sign-in page keeps the link the visitor followed, that a wrong password and a cross-site sign-in are refused, that a good sign-in sets a secure cookie, that forged and expired sessions are refused, and that the redirect cannot leave the site. GitHub Actions runs it, with `gofmt` and `go vet`, on every push to `main` and every pull request.
+The Go test signs in through the handler and checks the signed-out answer, that the sign-in page keeps the link the visitor followed, that a wrong password and a cross-site sign-in are refused, that a good sign-in sets a secure cookie, that forged and expired sessions are refused, and that the redirect cannot leave the site. GitHub Actions runs it, with `gofmt` and `go vet`, on every push to `main` and every pull request.
+
+`test/packages/run.sh` builds the `.deb` and `.rpm` with GoReleaser and installs each in a throwaway Ubuntu 24.04 and Rocky Linux 9 container, on amd64 and arm64, with systemd running. It checks that nothing is enabled or started, follows the Deploy steps with the example values, signs in through nginx, and removes the package. Docker cannot give systemd credentials to a unit, so in the container croc-login reads the password file directly; everything else runs as packaged. It needs `goreleaser` and Docker; the logs of the last run are in [`test/packages/evidence/`](test/packages/evidence/).
 
 ## Configure
 
@@ -143,8 +164,8 @@ croc-login reads three environment variables:
 
 1. Install the programs as above, and put the TLS certificate and key in `/opt/croc/tls/` as `cert.pem` and `key.pem`.
 2. Write the password, at least 12 characters, to `/opt/croc/password`, readable by root only: `sudo install -m 600 /dev/null /opt/croc/password`, then edit it.
-3. Copy the units to `/etc/systemd/system/`: with Homebrew, `deploy/homebrew/croc-relay.service`, `deploy/homebrew/croc-login.service` and `deploy/croc-web.service`; otherwise the three in `deploy/`. Then run `sudo systemctl daemon-reload && sudo systemctl enable --now croc-relay croc-web croc-login`.
-4. Copy `croc.conf` to `/etc/nginx/conf.d/`, then run `sudo nginx -t && sudo systemctl reload nginx`.
+3. Copy the units to `/etc/systemd/system/`: with the `.deb` or `.rpm`, `croc-login.service` is already installed, so copy only `croc-relay.service` and `croc-web.service` from `/usr/share/croc-login/`, and set your username with `sudo systemctl edit croc-login`, adding `[Service]` and `Environment=LOGIN_USER=<your username>`; with Homebrew, `deploy/homebrew/croc-relay.service`, `deploy/homebrew/croc-login.service` and `deploy/croc-web.service`; otherwise the three in `deploy/`. Then run `sudo systemctl daemon-reload && sudo systemctl enable --now croc-relay croc-web croc-login`.
+4. Copy `croc.conf` to `/etc/nginx/conf.d/`, then run `sudo nginx -t && sudo systemctl reload nginx`. On Fedora, Rocky Linux or RHEL, where nginx is not enabled after install, run `sudo systemctl enable --now nginx` instead, and let SELinux allow nginx to reach croc-login and croc-web: `sudo setsebool -P httpd_can_network_connect 1`.
 5. Check that a signed-out visitor gets nothing: `curl -s -o /dev/null -w '%{http_code}\n' https://files.example.com/config.js` must print `401`.
 6. Open `https://files.example.com/`, sign in, and send a file. On the receiving computer, run `CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009`, with the words after `code=` in the share link.
 
