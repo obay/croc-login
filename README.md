@@ -132,7 +132,7 @@ go test ./...
 
 The Go test signs in through the handler and checks the signed-out answer, that the sign-in page keeps the link the visitor followed, that a wrong password and a cross-site sign-in are refused, that a good sign-in sets a secure cookie, that forged and expired sessions are refused, and that the redirect cannot leave the site. GitHub Actions runs it, with `gofmt` and `go vet`, on every push to `main` and every pull request.
 
-`test/packages/run.sh` builds the `.deb` and `.rpm` with GoReleaser and installs each in a throwaway Ubuntu 24.04 and Rocky Linux 9 container, on amd64 and arm64, with systemd running. It checks that nothing is enabled or started, follows the Deploy steps with the example values, signs in through nginx, and removes the package. Docker cannot give systemd credentials to a unit, so in the container croc-login reads the password file directly; everything else runs as packaged. It needs `goreleaser` and Docker; the logs of the last run are in [`test/packages/evidence/`](test/packages/evidence/).
+`test/packages/run.sh` builds the `.deb` and `.rpm` with GoReleaser and installs each in a throwaway Ubuntu 24.04 and Rocky Linux 9 container, on amd64 and arm64, with systemd running. It checks that nothing is enabled or started, follows the Deploy steps with the example values, signs in through nginx, and removes the package. Docker cannot give systemd credentials to a unit, so in the container croc-login reads the password file directly; everything else runs as packaged. The same `check.sh` has also passed on a fresh Ubuntu 24.04 VM, where the unit runs exactly as packaged. It needs `goreleaser` and Docker; the logs of the last run are in [`test/packages/evidence/`](test/packages/evidence/).
 
 ## Configure
 
