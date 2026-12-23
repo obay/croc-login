@@ -1,0 +1,42 @@
+
+==> System: Ubuntu 24.04.4 LTS, x86_64, systemd 255
+
+==> Homebrew, croc and croc-login
+croc version 11.7.5
+cask binary: /home/linuxbrew/.linuxbrew/Caskroom/croc-login/0.2.0/croc-login, replaced by the snapshot under test
+
+==> croc-web 11.7.4 and a certificate
+croc-web_v11.7.4_Linux-amd64.tar.gz: OK
+
+==> /home/linuxbrew/.linuxbrew/bin/croc-login setup --site files.example.com --relay 10.0.0.5 --user ada
+created the password in /opt/croc/password; save it in your password manager, it is not shown again:
+
+  <the password>
+
+wrote /etc/systemd/system/croc-relay.service
+wrote /etc/systemd/system/croc-web.service
+wrote /etc/systemd/system/croc-login.service
+wrote /etc/nginx/conf.d/croc.conf
+enabled and started croc-relay, croc-web, croc-login and nginx
+checked: a signed-out visitor gets 401
+
+Done. Open https://files.example.com/ and sign in as ada. To receive a file:
+  CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009
+
+==> The files are the ones in deploy/
+ok: deploy/homebrew/croc-relay.service
+ok: deploy/croc-web.service
+ok: deploy/homebrew/croc-login.service
+ok: deploy/croc.conf
+ok: croc-relay active, enabled
+ok: croc-web active, enabled
+ok: croc-login active, enabled
+ok: nginx active, enabled
+
+==> Sign-in page through nginx
+ok: signed-out GET /config.js: 401
+ok: signed-out GET /ws?relay=0&port=9009: 401
+ok: sign-in with the created password: session cookie
+ok: signed-in GET /config.js: 200 (croc-web)
+
+ALL CHECKS PASSED on Ubuntu 24.04.4 LTS x86_64, Homebrew
