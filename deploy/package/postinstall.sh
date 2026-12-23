@@ -25,27 +25,17 @@ fi
 cat <<'MSG'
 
 croc-login is installed in /opt/croc. It is not enabled or started.
-Example files are in /usr/share/croc-login. To finish setup:
+To finish setup:
 
-  1. Write the password, at least 12 characters, readable by root only:
-       sudo install -m 600 /dev/null /opt/croc/password
-       sudoedit /opt/croc/password
-  2. Set the username (the unit's example is ada):
-       sudo systemctl edit croc-login
-     and add:
-       [Service]
-       Environment=LOGIN_USER=<your username>
-  3. Install croc and croc-web in /opt/croc, then copy their units from
-     /usr/share/croc-login/ to /etc/systemd/system/ and replace the relay
-     address 10.0.0.5 and files.example.com with your own.
-  4. Copy /usr/share/croc-login/croc.conf to /etc/nginx/conf.d/, replace
-     files.example.com with your hostname, and put the TLS certificate and
-     key in /opt/croc/tls/ as cert.pem and key.pem.
-  5. Start everything:
-       sudo systemctl daemon-reload
-       sudo systemctl enable --now croc-relay croc-web croc-login
-       sudo nginx -t && sudo systemctl reload nginx
+  1. Install croc and croc-web in /opt/croc.
+  2. Put the TLS certificate and key in /opt/croc/tls/ as cert.pem and
+     key.pem.
+  3. Write the services and the nginx site, create the password, and start
+     everything, with your hostname, this server's private address and the
+     username you want:
+       sudo /opt/croc/croc-login setup --site files.example.com --relay 10.0.0.5 --user ada
 
+To do it by hand instead, the example files are in /usr/share/croc-login.
 See https://github.com/obay/croc-login#deploy
 
 MSG
