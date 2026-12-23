@@ -2,6 +2,7 @@
 // request (auth_request /check) and sends signed-out visitors to its page; file
 // data never passes through it.
 // Environment: LISTEN, LOGIN_USER, LOGIN_PASSWORD_FILE.
+// "croc-login setup" writes the services and the nginx site; see setup.go.
 package main
 
 import (
@@ -11,6 +12,7 @@ import (
 	"crypto/subtle"
 	_ "embed"
 	"encoding/hex"
+	"fmt"
 	"html/template"
 	"log"
 	"net/http"
@@ -176,14 +178,40 @@ func localPath(target string) string {
 	return parsed.RequestURI()
 }
 
+const usage = `croc-login is the sign-in page in front of croc-web.
+
+  croc-login           run the sign-in page (needs LISTEN, LOGIN_USER, LOGIN_PASSWORD_FILE)
+  croc-login setup     set up the services and the nginx site on this server; see setup --help
+
+`
+
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "setup":
+			if err := runSetup(os.Args[2:]); err != nil {
+				fmt.Fprintln(os.Stderr, "croc-login setup:", err)
+				os.Exit(1)
+			}
+		case "help", "-h", "--help":
+			fmt.Print(usage)
+		default:
+			fmt.Fprint(os.Stderr, usage)
+			os.Exit(2)
+		}
+		return
+	}
+	serve()
+}
+
+func serve() {
 	password, err := os.ReadFile(os.Getenv("LOGIN_PASSWORD_FILE"))
 	if err != nil {
 		log.Fatal(err)
 	}
 	user, secret := os.Getenv("LOGIN_USER"), strings.TrimSpace(string(password))
-	if user == "" || len(secret) < 12 {
-		log.Fatal("LOGIN_USER and a password of at least 12 characters are required")
+	if user == "" || len(secret) < minPassword {
+		log.Fatalf("LOGIN_USER and a password of at least %d characters are required", minPassword)
 	}
 	gate, err := newLoginGate(user, secret)
 	if err != nil {
