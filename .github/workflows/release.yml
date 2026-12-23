@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false
       - run: go test -race -count=1 ./...
       # The tap and the bucket are separate repositories, which this
       # repository's own token cannot write to. The obay-tap-publisher
