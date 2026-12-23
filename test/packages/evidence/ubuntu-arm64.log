@@ -1,7 +1,7 @@
 
 ==> System: Ubuntu 24.04.5 LTS, aarch64, systemd 255
 
-==> apt install croc-login_v0.1.2-next_linux_arm64.deb
+==> apt install croc-login_v0.2.0-next_linux_arm64.deb
 The following additional packages will be installed:
   iproute2 libatm1t64 libbpf1 libcap2-bin libelf1t64 libmnl0 libpam-cap
   libxtables12 nginx nginx-common
@@ -10,9 +10,9 @@ Suggested packages:
 The following NEW packages will be installed:
   croc-login iproute2 libatm1t64 libbpf1 libcap2-bin libelf1t64 libmnl0
   libpam-cap libxtables12 nginx nginx-common
-0 upgraded, 11 newly installed, 0 to remove and 12 not upgraded.
-Need to get 2040 kB/5439 kB of archives.
-After this operation, 15.4 MB of additional disk space will be used.
+0 upgraded, 11 newly installed, 0 to remove and 4 not upgraded.
+Need to get 2040 kB/5707 kB of archives.
+After this operation, 16.0 MB of additional disk space will be used.
 debconf: delaying package configuration, since apt-utils is not installed
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7633 files and directories currently installed.)
 Unpacking libelf1t64:arm64 (0.190-1.1ubuntu0.2) ...
@@ -23,37 +23,27 @@ Unpacking libcap2-bin (1:2.66-5ubuntu2.4) ...
 Unpacking iproute2 (6.1.0-1ubuntu6.4) ...
 Unpacking libatm1t64:arm64 (1:2.5.1-5.1build1) ...
 Unpacking libpam-cap:arm64 (1:2.66-5ubuntu2.4) ...
-Unpacking croc-login (0.1.2~next) ...
+Unpacking croc-login (0.2.0~next) ...
 Unpacking nginx-common (1.24.0-2ubuntu7.23) ...
 Unpacking nginx (1.24.0-2ubuntu7.23) ...
 Setting up libatm1t64:arm64 (1:2.5.1-5.1build1) ...
 Setting up nginx-common (1.24.0-2ubuntu7.23) ...
 Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.
 /usr/sbin/policy-rc.d returned 101, not running 'start nginx.service'
-Setting up croc-login (0.1.2~next) ...
+Setting up croc-login (0.2.0~next) ...
 
 croc-login is installed in /opt/croc. It is not enabled or started.
-Example files are in /usr/share/croc-login. To finish setup:
+To finish setup:
 
-  1. Write the password, at least 12 characters, readable by root only:
-       sudo install -m 600 /dev/null /opt/croc/password
-       sudoedit /opt/croc/password
-  2. Set the username (the unit's example is ada):
-       sudo systemctl edit croc-login
-     and add:
-       [Service]
-       Environment=LOGIN_USER=<your username>
-  3. Install croc and croc-web in /opt/croc, then copy their units from
-     /usr/share/croc-login/ to /etc/systemd/system/ and replace the relay
-     address 10.0.0.5 and files.example.com with your own.
-  4. Copy /usr/share/croc-login/croc.conf to /etc/nginx/conf.d/, replace
-     files.example.com with your hostname, and put the TLS certificate and
-     key in /opt/croc/tls/ as cert.pem and key.pem.
-  5. Start everything:
-       sudo systemctl daemon-reload
-       sudo systemctl enable --now croc-relay croc-web croc-login
-       sudo nginx -t && sudo systemctl reload nginx
+  1. Install croc and croc-web in /opt/croc.
+  2. Put the TLS certificate and key in /opt/croc/tls/ as cert.pem and
+     key.pem.
+  3. Write the services and the nginx site, create the password, and start
+     everything, with your hostname, this server's private address and the
+     username you want:
+       sudo /opt/croc/croc-login setup --site files.example.com --relay 10.0.0.5 --user ada
 
+To do it by hand instead, the example files are in /usr/share/croc-login.
 See https://github.com/obay/croc-login#deploy
 
 Setting up libelf1t64:arm64 (0.190-1.1ubuntu0.2) ...
@@ -65,7 +55,7 @@ Setting up libbpf1:arm64 (1:1.3.0-2ubuntu0.1) ...
 Setting up iproute2 (6.1.0-1ubuntu6.4) ...
 Setting up nginx (1.24.0-2ubuntu7.23) ...
 invoke-rc.d: policy-rc.d denied execution of start.
-Processing triggers for libc-bin (2.39-0ubuntu8.9) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.13) ...
 ok: package installed
 
 ==> Installed files
@@ -84,6 +74,10 @@ debconf: delaying package configuration, since apt-utils is not installed
 croc_v11.7.4_Linux-ARM64.tar.gz: OK
 note: no croc-web for aarch64 upstream; testing without it
 note: systemd credentials are unavailable here (container); croc-login reads /opt/croc/password directly
+
+==> Setup by hand (setup needs croc-web)
+croc-login setup: croc-web is not installed: put it in /opt/croc/croc-web
+ok: setup refuses without croc-web and changes nothing
 Created symlink /etc/systemd/system/multi-user.target.wants/croc-relay.service → /etc/systemd/system/croc-relay.service.
 Created symlink /etc/systemd/system/multi-user.target.wants/croc-login.service → /usr/lib/systemd/system/croc-login.service.
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
@@ -105,10 +99,10 @@ Building dependency tree...
 Reading state information...
 The following packages will be REMOVED:
   croc-login
-0 upgraded, 0 newly installed, 1 to remove and 12 not upgraded.
-After this operation, 8534 kB disk space will be freed.
+0 upgraded, 0 newly installed, 1 to remove and 4 not upgraded.
+After this operation, 9191 kB disk space will be freed.
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 8082 files and directories currently installed.)
-Removing croc-login (0.1.2~next) ...
+Removing croc-login (0.2.0~next) ...
 ok: removed; croc-login is inactive
 
 ALL CHECKS PASSED on Ubuntu 24.04.5 LTS aarch64

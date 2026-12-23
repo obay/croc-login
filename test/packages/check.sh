@@ -1,8 +1,9 @@
 #!/bin/sh
 # Runs inside a fresh Ubuntu or Rocky Linux container with systemd as PID 1.
 # Installs the croc-login package from /pkg, checks that nothing is enabled or
-# started, follows the documented setup steps with the example values, and
-# checks the sign-in page through nginx. Then removes the package.
+# started, sets it up with the example values, and checks the sign-in page
+# through nginx. Then removes the package. Where croc-web exists (amd64) the
+# setup is "croc-login setup"; on arm64, by hand as in the README.
 set -eu
 
 CROC=11.7.4
@@ -29,7 +30,7 @@ else
     step "dnf install $(basename "$PKG")"
     dnf install -y -q "$PKG"
     rpm -q croc-login >/dev/null || fail "croc-login is not installed"
-    install_deps() { dnf install -y -q nginx openssl iproute tar >/dev/null; }
+    install_deps() { dnf install -y -q nginx openssl iproute tar diffutils >/dev/null; }
     remove_pkg() { dnf remove -y -q croc-login; }
 fi
 pass "package installed"
@@ -76,20 +77,15 @@ tar -xzf "croc_v${CROC}_${CROC_ARCH}.tar.gz" -C /opt/croc --no-same-owner croc
 # The relay's private address, on loopback in the container.
 ip addr add 10.0.0.5/32 dev lo
 
-install -m 600 /dev/null /opt/croc/password
-printf '%s\n' "$PASSWORD" > /opt/croc/password
-
 mkdir -p /opt/croc/tls
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=files.example.com \
     -keyout /opt/croc/tls/key.pem -out /opt/croc/tls/cert.pem 2>/dev/null
 
 mkdir -p /etc/systemd/system/croc-login.service.d
-printf '[Service]\nEnvironment=LOGIN_USER=ada\n' > /etc/systemd/system/croc-login.service.d/override.conf
-
 # systemd cannot set up credentials (LoadCredential) inside a Docker
 # container. Only there, pass the password file directly instead; on a VM
 # the unit runs exactly as packaged.
-if ! systemd-run --wait --quiet -p LoadCredential=p:/opt/croc/password \
+if ! systemd-run --wait --quiet -p LoadCredential=p:/etc/hostname \
         sh -c 'test -s "$CREDENTIALS_DIRECTORY/p"' >/dev/null 2>&1; then
     echo "note: systemd credentials are unavailable here (container); croc-login reads /opt/croc/password directly"
     printf '[Service]\nLoadCredential=\nDynamicUser=no\nEnvironment=LOGIN_PASSWORD_FILE=/opt/croc/password\n' \
@@ -98,18 +94,46 @@ else
     echo "note: systemd credentials work; croc-login runs as packaged"
 fi
 
-if [ $WEB = yes ]; then SERVICES="croc-relay croc-web croc-login"; else SERVICES="croc-relay croc-login"; fi
-for s in $SERVICES; do
-    [ $s = croc-login ] || cp /usr/share/croc-login/$s.service /etc/systemd/system/
-done
-systemctl daemon-reload
-systemctl enable --now $SERVICES
+SETUP="/opt/croc/croc-login setup --site files.example.com --relay 10.0.0.5 --user ada"
+if [ $WEB = yes ]; then
+    SERVICES="croc-relay croc-web croc-login"
+    step "$SETUP"
+    # Keep even a throwaway password out of the committed log.
+    $SETUP >/root/setup.log 2>&1 && status=0 || status=$?
+    PASSWORD=$(cat /opt/croc/password)
+    sed "s/$PASSWORD/<the password>/" /root/setup.log
+    [ $status = 0 ] || { journalctl -u croc-relay -u croc-web -u croc-login -u nginx --no-pager | tail -30; fail "setup failed"; }
+    [ "$(stat -c '%a %U' /opt/croc/password)" = "600 root" ] || fail "password file is not private to root"
+    pass "password created, readable by root only"
+    test ! -e /etc/systemd/system/croc-login.service || fail "setup shadowed the packaged unit"
+    pass "packaged unit kept; setup added $(ls /etc/systemd/system/croc-login.service.d/10-setup.conf)"
+    for f in croc-relay.service croc-web.service; do
+        cmp "/usr/share/croc-login/$f" "/etc/systemd/system/$f" || fail "$f differs from the packaged file"
+    done
+    cmp /usr/share/croc-login/croc.conf /etc/nginx/conf.d/croc.conf || fail "croc.conf differs from the packaged file"
+    pass "with the example values, setup writes exactly the packaged units and nginx site"
 
-cp /usr/share/croc-login/croc.conf /etc/nginx/conf.d/
-# Ubuntu's default site also answers on port 80 only; nothing to remove.
-nginx -t
-systemctl enable nginx >/dev/null 2>&1 || true
-systemctl restart nginx
+    step "Run setup again"
+    $SETUP
+    [ "$PASSWORD" = "$(cat /opt/croc/password)" ] || fail "the second run changed the password"
+    pass "a second run changes nothing"
+else
+    SERVICES="croc-relay croc-login"
+    step "Setup by hand (setup needs croc-web)"
+    if $SETUP; then fail "setup ran without croc-web"; fi
+    test ! -e /etc/nginx/conf.d/croc.conf || fail "a refused setup left an nginx site"
+    pass "setup refuses without croc-web and changes nothing"
+    install -m 600 /dev/null /opt/croc/password
+    printf '%s\n' "$PASSWORD" > /opt/croc/password
+    printf '[Service]\nEnvironment=LOGIN_USER=ada\n' > /etc/systemd/system/croc-login.service.d/override.conf
+    cp /usr/share/croc-login/croc-relay.service /etc/systemd/system/
+    systemctl daemon-reload
+    systemctl enable --now $SERVICES
+    cp /usr/share/croc-login/croc.conf /etc/nginx/conf.d/
+    nginx -t
+    systemctl enable nginx >/dev/null 2>&1 || true
+    systemctl restart nginx
+fi
 sleep 2
 for s in $SERVICES nginx; do
     [ "$(systemctl is-active $s)" = active ] || { journalctl -u $s --no-pager | tail -20; fail "$s not active"; }
