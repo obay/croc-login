@@ -33,10 +33,11 @@ flowchart LR
 
 ### On the Linux server, with apt or dnf
 
-Every [release](https://github.com/obay/croc-login/releases/latest) from v0.2.0 on has a `.deb` and an `.rpm` for Linux amd64 and arm64. On Debian or Ubuntu:
+Every [release](https://github.com/obay/croc-login/releases/latest) from v0.2.0 on has a `.deb` and an `.rpm` for Linux amd64 and arm64. The commands below look up the latest release and install it; for a specific one, set `VERSION` yourself, as in `VERSION=0.2.0`. On Debian or Ubuntu:
 
 ```sh
-VERSION=0.2.0
+LATEST=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/obay/croc-login/releases/latest)
+VERSION=${LATEST##*/v}
 BASE=https://github.com/obay/croc-login/releases/download/v$VERSION
 curl -fLO "$BASE/croc-login_${VERSION}_linux_amd64.deb"
 curl -fL "$BASE/checksums.txt" -o croc-login_checksums.txt
@@ -52,7 +53,7 @@ Removing the package stops and disables croc-login. Installing a newer package r
 
 ### On the Linux server, from the archives
 
-Every [release](https://github.com/obay/croc-login/releases/latest) has archives for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt`. Each archive holds the `croc-login` binary, this README, the license and the [`deploy/`](deploy/) files. On the server, install croc and croc-web, then croc-login:
+Every [release](https://github.com/obay/croc-login/releases/latest) has archives for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt`. Each archive holds the `croc-login` binary, this README, the license and the [`deploy/`](deploy/) files. On the server, install croc and croc-web, then the latest croc-login:
 
 ```sh
 CROC=11.7.4
@@ -62,7 +63,8 @@ curl -fLO "$BASE/croc-web_v${CROC}_Linux-amd64.tar.gz"
 curl -fLO "$BASE/croc_v${CROC}_checksums.txt"
 sha256sum --check --ignore-missing "croc_v${CROC}_checksums.txt"
 
-VERSION=0.1.1
+LATEST=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/obay/croc-login/releases/latest)
+VERSION=${LATEST##*/v}
 BASE=https://github.com/obay/croc-login/releases/download/v$VERSION
 curl -fLO "$BASE/croc-login_${VERSION}_linux_amd64.tar.gz"
 curl -fL "$BASE/checksums.txt" -o croc-login_checksums.txt
