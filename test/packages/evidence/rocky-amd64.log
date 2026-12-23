@@ -1,10 +1,10 @@
 
 ==> System: Rocky Linux 9.9 (Blue Onyx), x86_64, systemd 252
 
-==> dnf install croc-login_v0.1.2-next_linux_amd64.rpm
+==> dnf install croc-login_v0.2.0-next_linux_amd64.rpm
 
 Installed:
-  croc-login-0.1.2~next-1.x86_64                                                
+  croc-login-0.2.0~next-1.x86_64                                                
   logrotate-3.18.0-12.el9.x86_64                                                
   nginx-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                                    
   nginx-core-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                               
@@ -28,11 +28,37 @@ ok: croc-login is-active: inactive
 croc-web_v11.7.4_Linux-amd64.tar.gz: OK
 croc_v11.7.4_Linux-64bit.tar.gz: OK
 note: systemd credentials are unavailable here (container); croc-login reads /opt/croc/password directly
-Created symlink /etc/systemd/system/multi-user.target.wants/croc-relay.service → /etc/systemd/system/croc-relay.service.
-Created symlink /etc/systemd/system/multi-user.target.wants/croc-web.service → /etc/systemd/system/croc-web.service.
-Created symlink /etc/systemd/system/multi-user.target.wants/croc-login.service → /usr/lib/systemd/system/croc-login.service.
-nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
-nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+==> /opt/croc/croc-login setup --site files.example.com --relay 10.0.0.5 --user ada
+created the password in /opt/croc/password; save it in your password manager, it is not shown again:
+
+  <the password>
+
+wrote /etc/systemd/system/croc-login.service.d/10-setup.conf
+wrote /etc/systemd/system/croc-relay.service
+wrote /etc/systemd/system/croc-web.service
+wrote /etc/nginx/conf.d/croc.conf
+enabled and started croc-relay, croc-web, croc-login and nginx
+checked: a signed-out visitor gets 401
+
+Done. Open https://files.example.com/ and sign in as ada. To receive a file:
+  CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009
+ok: password created, readable by root only
+ok: packaged unit kept; setup added /etc/systemd/system/croc-login.service.d/10-setup.conf
+ok: with the example values, setup writes exactly the packaged units and nginx site
+
+==> Run setup again
+kept the password in /opt/croc/password
+unchanged /etc/systemd/system/croc-login.service.d/10-setup.conf
+unchanged /etc/systemd/system/croc-relay.service
+unchanged /etc/systemd/system/croc-web.service
+unchanged /etc/nginx/conf.d/croc.conf
+enabled and started croc-relay, croc-web, croc-login and nginx
+checked: a signed-out visitor gets 401
+
+Done. Open https://files.example.com/ and sign in as ada. To receive a file:
+  CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009
+ok: a second run changes nothing
 ok: croc-relay active
 ok: croc-web active
 ok: croc-login active
@@ -48,7 +74,7 @@ ok: signed-in GET /config.js: 200 (croc-web)
 ==> Remove the package
 
 Removed:
-  croc-login-0.1.2~next-1.x86_64                                                
+  croc-login-0.2.0~next-1.x86_64                                                
   logrotate-3.18.0-12.el9.x86_64                                                
   nginx-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                                    
   nginx-core-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                               
