@@ -47,7 +47,7 @@ sudo apt install "./croc-login_${VERSION}_linux_amd64.deb"
 
 On Fedora, Rocky Linux or RHEL, download `croc-login_${VERSION}_linux_amd64.rpm` the same way and run `sudo dnf install "./croc-login_${VERSION}_linux_amd64.rpm"`. On an arm64 server, use the `linux_arm64` package.
 
-The package puts `croc-login` in `/opt/croc` and its unit in `/usr/lib/systemd/system/croc-login.service`, and copies the example nginx site and the croc-web and relay units to `/usr/share/croc-login/`. It also installs nginx, as a recommended package. It does not enable or start anything, and it adds no nginx site: croc-login needs a password, a username and your hostname first. The install prints the next steps, which end with the [setup command](#deploy). croc and croc-web still come from croc's release, in `/opt/croc`, as below.
+The package puts `croc-login` in `/opt/croc` and its unit in `/usr/lib/systemd/system/croc-login.service`, and copies the example nginx site and the croc-web and relay units to `/usr/share/croc-login/`. It also installs nginx, as a recommended package. It does not enable or start anything, and it adds no nginx site: croc-login needs a password, a username and your hostname first. The install prints the next steps, which end with the [setup command](#deploy). croc and croc-web still come from croc's release, in `/opt/croc`, as below; on arm64, croc-web has to be [built from source](#croc-web-on-an-arm64-server).
 
 Removing the package stops and disables croc-login. Installing a newer package restarts croc-login if it is running, which signs everyone out.
 
@@ -77,7 +77,9 @@ tar -xzf "croc-login_${VERSION}_linux_amd64.tar.gz"
 sudo install -m 755 croc-login /opt/croc/croc-login
 ```
 
-Every checksum line must say `OK`. On an arm64 server, use the `Linux-ARM64` and `linux_arm64` archives.
+Every checksum line must say `OK`.
+
+On an arm64 server, use croc's `Linux-ARM64` archive and croc-login's `linux_arm64` archive, and leave out the two croc-web lines: croc publishes croc-web for Linux amd64 only, so [build croc-web from source](#croc-web-on-an-arm64-server).
 
 ### On the Linux server, with Homebrew
 
@@ -89,7 +91,7 @@ brew install --cask obay/tap/croc-login
 croc --version
 ```
 
-croc-web has no Homebrew package, so it still comes from croc's release, in `/opt/croc`. Use the version that `croc --version` shows:
+croc-web has no Homebrew package, so it still comes from croc's release, in `/opt/croc`. Use the version that `croc --version` shows. This download is for amd64; on an arm64 server, [build croc-web from source](#croc-web-on-an-arm64-server) instead.
 
 ```sh
 CROC=11.7.4
@@ -102,6 +104,27 @@ sudo tar -xzf "croc-web_v${CROC}_Linux-amd64.tar.gz" -C /opt/croc --no-same-owne
 ```
 
 The [setup command](#deploy) then uses the units in [`deploy/homebrew/`](deploy/homebrew/) for croc and croc-login.
+
+### croc-web on an arm64 server
+
+croc's releases have no croc-web for arm64, so build it from the source archive of the same release. You need `git`, `make`, Go 1.21 or newer (it downloads the Go version croc asks for) and Node.js 24.15 or newer in the 24 series, or 26 or newer. The build can run on the server or on any other Linux computer:
+
+```sh
+CROC=11.7.4
+BASE=https://github.com/schollz/croc/releases/download/v$CROC
+curl -fLO "$BASE/croc_v${CROC}_src.tar.gz"
+curl -fL "$BASE/croc_v${CROC}_checksums.txt" -o croc_checksums.txt
+grep "_src.tar.gz" croc_checksums.txt | sha256sum --check
+tar -xzf "croc_v${CROC}_src.tar.gz"
+GOOS=linux GOARCH=arm64 make -C "croc-v${CROC}" build-web
+```
+
+The program is `croc-web` in the `croc-v${CROC}` folder. If you built it elsewhere, copy it to the server first. Then, on the server:
+
+```sh
+sudo mkdir -p /opt/croc
+sudo install -m 755 "croc-v${CROC}/croc-web" /opt/croc/croc-web
+```
 
 ### Homebrew (macOS)
 
