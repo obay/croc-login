@@ -1,47 +1,37 @@
 
 ==> System: Ubuntu 24.04.4 LTS, x86_64, systemd 255
 
-==> apt install croc-login_v0.1.2-next_linux_amd64.deb
+==> apt install croc-login_v0.2.0-next_linux_amd64.deb
 The following additional packages will be installed:
   nginx nginx-common
 Suggested packages:
   fcgiwrap nginx-doc ssl-cert
 The following NEW packages will be installed:
   croc-login nginx nginx-common
-0 upgraded, 3 newly installed, 0 to remove and 262 not upgraded.
-Need to get 572 kB/4338 kB of archives.
-After this operation, 10.7 MB of additional disk space will be used.
+0 upgraded, 3 newly installed, 0 to remove and 263 not upgraded.
+Need to get 572 kB/4633 kB of archives.
+After this operation, 11.4 MB of additional disk space will be used.
 Preconfiguring packages ...
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 75037 files and directories currently installed.)
-Unpacking croc-login (0.1.2~next) ...
+Unpacking croc-login (0.2.0~next) ...
 Unpacking nginx-common (1.24.0-2ubuntu7.23) ...
 Unpacking nginx (1.24.0-2ubuntu7.23) ...
 Setting up nginx-common (1.24.0-2ubuntu7.23) ...
 Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.
-Setting up croc-login (0.1.2~next) ...
+Setting up croc-login (0.2.0~next) ...
 
 croc-login is installed in /opt/croc. It is not enabled or started.
-Example files are in /usr/share/croc-login. To finish setup:
+To finish setup:
 
-  1. Write the password, at least 12 characters, readable by root only:
-       sudo install -m 600 /dev/null /opt/croc/password
-       sudoedit /opt/croc/password
-  2. Set the username (the unit's example is ada):
-       sudo systemctl edit croc-login
-     and add:
-       [Service]
-       Environment=LOGIN_USER=<your username>
-  3. Install croc and croc-web in /opt/croc, then copy their units from
-     /usr/share/croc-login/ to /etc/systemd/system/ and replace the relay
-     address 10.0.0.5 and files.example.com with your own.
-  4. Copy /usr/share/croc-login/croc.conf to /etc/nginx/conf.d/, replace
-     files.example.com with your hostname, and put the TLS certificate and
-     key in /opt/croc/tls/ as cert.pem and key.pem.
-  5. Start everything:
-       sudo systemctl daemon-reload
-       sudo systemctl enable --now croc-relay croc-web croc-login
-       sudo nginx -t && sudo systemctl reload nginx
+  1. Install croc and croc-web in /opt/croc.
+  2. Put the TLS certificate and key in /opt/croc/tls/ as cert.pem and
+     key.pem.
+  3. Write the services and the nginx site, create the password, and start
+     everything, with your hostname, this server's private address and the
+     username you want:
+       sudo /opt/croc/croc-login setup --site files.example.com --relay 10.0.0.5 --user ada
 
+To do it by hand instead, the example files are in /usr/share/croc-login.
 See https://github.com/obay/croc-login#deploy
 
 Setting up nginx (1.24.0-2ubuntu7.23) ...
@@ -86,18 +76,44 @@ Service restarts being deferred:
 No containers need to be restarted.
 
 User sessions running outdated binaries:
- ubuntu @ session #3: sshd[1175]
- ubuntu @ user manager service: systemd[1066]
+ ubuntu @ session #5: sshd[1319]
+ ubuntu @ user manager service: systemd[1068]
 
 No VM guests are running outdated hypervisor (qemu) binaries on this host.
 croc-web_v11.7.4_Linux-amd64.tar.gz: OK
 croc_v11.7.4_Linux-64bit.tar.gz: OK
 note: systemd credentials work; croc-login runs as packaged
-Created symlink /etc/systemd/system/multi-user.target.wants/croc-relay.service → /etc/systemd/system/croc-relay.service.
-Created symlink /etc/systemd/system/multi-user.target.wants/croc-web.service → /etc/systemd/system/croc-web.service.
-Created symlink /etc/systemd/system/multi-user.target.wants/croc-login.service → /usr/lib/systemd/system/croc-login.service.
-nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
-nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+==> /opt/croc/croc-login setup --site files.example.com --relay 10.0.0.5 --user ada
+created the password in /opt/croc/password; save it in your password manager, it is not shown again:
+
+  <the password>
+
+wrote /etc/systemd/system/croc-login.service.d/10-setup.conf
+wrote /etc/systemd/system/croc-relay.service
+wrote /etc/systemd/system/croc-web.service
+wrote /etc/nginx/conf.d/croc.conf
+enabled and started croc-relay, croc-web, croc-login and nginx
+checked: a signed-out visitor gets 401
+
+Done. Open https://files.example.com/ and sign in as ada. To receive a file:
+  CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009
+ok: password created, readable by root only
+ok: packaged unit kept; setup added /etc/systemd/system/croc-login.service.d/10-setup.conf
+ok: with the example values, setup writes exactly the packaged units and nginx site
+
+==> Run setup again
+kept the password in /opt/croc/password
+unchanged /etc/systemd/system/croc-login.service.d/10-setup.conf
+unchanged /etc/systemd/system/croc-relay.service
+unchanged /etc/systemd/system/croc-web.service
+unchanged /etc/nginx/conf.d/croc.conf
+enabled and started croc-relay, croc-web, croc-login and nginx
+checked: a signed-out visitor gets 401
+
+Done. Open https://files.example.com/ and sign in as ada. To receive a file:
+  CROC_SECRET="<code words>" croc --relay 10.0.0.5:9009
+ok: a second run changes nothing
 ok: croc-relay active
 ok: croc-web active
 ok: croc-login active
@@ -116,10 +132,10 @@ Building dependency tree...
 Reading state information...
 The following packages will be REMOVED:
   croc-login
-0 upgraded, 0 newly installed, 1 to remove and 255 not upgraded.
-After this operation, 9138 kB disk space will be freed.
+0 upgraded, 0 newly installed, 1 to remove and 256 not upgraded.
+After this operation, 9845 kB disk space will be freed.
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 75061 files and directories currently installed.)
-Removing croc-login (0.1.2~next) ...
+Removing croc-login (0.2.0~next) ...
 ok: removed; croc-login is inactive
 
 ALL CHECKS PASSED on Ubuntu 24.04.4 LTS x86_64
