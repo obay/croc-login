@@ -5,7 +5,7 @@
 # values, and checks the sign-in page through nginx.
 set -eu
 
-CROC=11.7.4
+CROC=11.7.5
 BREW_USER=$1
 PREFIX=/home/linuxbrew/.linuxbrew
 SRC=$(cd "$(dirname "$0")" && pwd)
