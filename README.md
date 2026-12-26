@@ -220,7 +220,29 @@ Setup writes the files in this repository's `deploy/` folder with your values in
 
 Keep nginx on port 443. croc-login refuses a sign-in whose `Origin` does not match `Host`, and nginx's `$host` leaves out the port, so on any other port every sign-in is refused. If you need another port, use `$http_host` instead of `$host` in the `/login` block.
 
-To update a Homebrew install, run `brew upgrade croc croc-login`, then `sudo systemctl restart croc-relay croc-login`. Restarting croc-login signs everyone out.
+Update croc and croc-web together, to the same version. Restarting croc-relay stops transfers that are in progress, and restarting croc-login signs everyone out.
+
+**croc and croc-web in `/opt/croc`**, on a server without Homebrew, whether croc-login came from a package or an archive. Download both again and restart them. The version below is the one tested with croc-login:
+
+```sh
+CROC=11.7.5
+BASE=https://github.com/schollz/croc/releases/download/v$CROC
+curl -fLO "$BASE/croc_v${CROC}_Linux-64bit.tar.gz"
+curl -fLO "$BASE/croc-web_v${CROC}_Linux-amd64.tar.gz"
+curl -fLO "$BASE/croc_v${CROC}_checksums.txt"
+sha256sum --check --ignore-missing "croc_v${CROC}_checksums.txt"
+sudo tar -xzf "croc_v${CROC}_Linux-64bit.tar.gz" -C /opt/croc --no-same-owner croc
+sudo tar -xzf "croc-web_v${CROC}_Linux-amd64.tar.gz" -C /opt/croc --no-same-owner croc-web
+sudo systemctl restart croc-relay croc-web
+```
+
+Both checksum lines must say `OK`. On an arm64 server, use croc's `Linux-ARM64` archive, leave out the two croc-web lines, and [build croc-web from source](#croc-web-on-an-arm64-server) again before the restart.
+
+**croc-login, installed with a package.** [Install the newer package](#on-the-linux-server-with-apt-or-dnf) the same way as the first one. It restarts croc-login itself.
+
+**croc-login, installed from the archives.** Run the croc-login commands in [the install steps](#on-the-linux-server-from-the-archives) again, from `LATEST=` on, then `sudo systemctl restart croc-login`.
+
+**With Homebrew.** Run `brew upgrade croc croc-login`, then `croc --version`. Homebrew does not update croc-web, so run [its download commands](#on-the-linux-server-with-homebrew) again with `CROC` set to the version that `croc --version` shows, or build it from source again on arm64. Then run `sudo systemctl restart croc-relay croc-web croc-login`.
 
 ## Limits
 
