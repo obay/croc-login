@@ -56,7 +56,7 @@ Removing the package stops and disables croc-login. Installing a newer package r
 Every [release](https://github.com/obay/croc-login/releases/latest) has archives for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt`. Each archive holds the `croc-login` binary, this README, the license and the [`deploy/`](deploy/) files. On the server, install croc and croc-web, then the latest croc-login:
 
 ```sh
-CROC=11.7.4
+CROC=11.7.5
 BASE=https://github.com/schollz/croc/releases/download/v$CROC
 curl -fLO "$BASE/croc_v${CROC}_Linux-64bit.tar.gz"
 curl -fLO "$BASE/croc-web_v${CROC}_Linux-amd64.tar.gz"
@@ -94,7 +94,7 @@ croc --version
 croc-web has no Homebrew package, so it still comes from croc's release, in `/opt/croc`. Use the version that `croc --version` shows. This download is for amd64; on an arm64 server, [build croc-web from source](#croc-web-on-an-arm64-server) instead.
 
 ```sh
-CROC=11.7.4
+CROC=11.7.5
 BASE=https://github.com/schollz/croc/releases/download/v$CROC
 curl -fLO "$BASE/croc-web_v${CROC}_Linux-amd64.tar.gz"
 curl -fLO "$BASE/croc_v${CROC}_checksums.txt"
@@ -110,7 +110,7 @@ The [setup command](#deploy) then uses the units in [`deploy/homebrew/`](deploy/
 croc's releases have no croc-web for arm64, so build it from the source archive of the same release. You need `git`, `make`, Go 1.21 or newer (it downloads the Go version croc asks for) and Node.js 24.15 or newer in the 24 series, or 26 or newer. The build can run on the server or on any other Linux computer:
 
 ```sh
-CROC=11.7.4
+CROC=11.7.5
 BASE=https://github.com/schollz/croc/releases/download/v$CROC
 curl -fLO "$BASE/croc_v${CROC}_src.tar.gz"
 curl -fL "$BASE/croc_v${CROC}_checksums.txt" -o croc_checksums.txt

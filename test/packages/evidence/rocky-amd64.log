@@ -1,10 +1,10 @@
 
 ==> System: Rocky Linux 9.9 (Blue Onyx), x86_64, systemd 252
 
-==> dnf install croc-login_v0.2.0-next_linux_amd64.rpm
+==> dnf install croc-login_v0.3.0-next_linux_amd64.rpm
 
 Installed:
-  croc-login-0.2.0~next-1.x86_64                                                
+  croc-login-0.3.0~next-1.x86_64                                                
   logrotate-3.18.0-12.el9.x86_64                                                
   nginx-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                                    
   nginx-core-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                               
@@ -25,8 +25,8 @@ ok: croc-login is-enabled: disabled
 ok: croc-login is-active: inactive
 
 ==> Documented setup with the example values
-croc-web_v11.7.4_Linux-amd64.tar.gz: OK
-croc_v11.7.4_Linux-64bit.tar.gz: OK
+croc-web_v11.7.5_Linux-amd64.tar.gz: OK
+croc_v11.7.5_Linux-64bit.tar.gz: OK
 note: systemd credentials are unavailable here (container); croc-login reads /opt/croc/password directly
 
 ==> /opt/croc/croc-login setup --site files.example.com --relay 10.0.0.5 --user ada
@@ -74,7 +74,7 @@ ok: signed-in GET /config.js: 200 (croc-web)
 ==> Remove the package
 
 Removed:
-  croc-login-0.2.0~next-1.x86_64                                                
+  croc-login-0.3.0~next-1.x86_64                                                
   logrotate-3.18.0-12.el9.x86_64                                                
   nginx-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                                    
   nginx-core-2:1.20.1-32.el9_9.2.rocky.0.1.x86_64                               

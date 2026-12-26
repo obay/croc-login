@@ -6,7 +6,7 @@
 # setup is "croc-login setup"; on arm64, by hand as in the README.
 set -eu
 
-CROC=11.7.4
+CROC=11.7.5
 PASSWORD='correct horse battery'
 
 step() { printf '\n==> %s\n' "$*"; }

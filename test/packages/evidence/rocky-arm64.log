@@ -1,10 +1,10 @@
 
 ==> System: Rocky Linux 9.9 (Blue Onyx), aarch64, systemd 252
 
-==> dnf install croc-login_v0.2.0-next_linux_arm64.rpm
+==> dnf install croc-login_v0.3.0-next_linux_arm64.rpm
 
 Installed:
-  croc-login-0.2.0~next-1.aarch64                                               
+  croc-login-0.3.0~next-1.aarch64                                               
   logrotate-3.18.0-12.el9.aarch64                                               
   nginx-2:1.20.1-32.el9_9.2.rocky.0.1.aarch64                                   
   nginx-core-2:1.20.1-32.el9_9.2.rocky.0.1.aarch64                              
@@ -25,7 +25,7 @@ ok: croc-login is-enabled: disabled
 ok: croc-login is-active: inactive
 
 ==> Documented setup with the example values
-croc_v11.7.4_Linux-ARM64.tar.gz: OK
+croc_v11.7.5_Linux-ARM64.tar.gz: OK
 note: no croc-web for aarch64 upstream; testing without it
 note: systemd credentials are unavailable here (container); croc-login reads /opt/croc/password directly
 
@@ -50,7 +50,7 @@ ok: signed-in GET /config.js: 502 (passed the sign-in check; no croc-web to answ
 ==> Remove the package
 
 Removed:
-  croc-login-0.2.0~next-1.aarch64                                               
+  croc-login-0.3.0~next-1.aarch64                                               
   logrotate-3.18.0-12.el9.aarch64                                               
   nginx-2:1.20.1-32.el9_9.2.rocky.0.1.aarch64                                   
   nginx-core-2:1.20.1-32.el9_9.2.rocky.0.1.aarch64                              
