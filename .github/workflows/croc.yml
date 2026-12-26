@@ -1,0 +1,101 @@
+# The README and the package tests install a croc version that was tested with
+# croc-login. Once a week this looks for a newer croc release, runs the package
+# tests with it, and reports it in an issue. On a pull request that changes the
+# tests or the version, it runs the package tests as they are.
+name: croc
+
+on:
+  schedule:
+    - cron: "17 15 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - test/**
+      - .github/workflows/croc.yml
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      pinned: ${{ steps.version.outputs.pinned }}
+      latest: ${{ steps.version.outputs.latest }}
+      test: ${{ steps.version.outputs.test }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare the pinned croc with the latest release
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pinned=$(test/croc/version.sh)
+          latest=$(gh release view --repo schollz/croc --json tagName --jq .tagName)
+          latest=${latest#v}
+          # Refuses a tag that is not a plain version.
+          test/croc/version.sh "$latest" >/dev/null
+          test=$latest
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            test=$pinned
+          elif [ "$pinned" = "$latest" ]; then
+            test=
+          fi
+          printf '%s\n' "pinned=$pinned" "latest=$latest" "test=$test" | tee -a "$GITHUB_OUTPUT"
+
+  packages:
+    needs: version
+    if: needs.version.outputs.test != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [ubuntu, rocky]
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          install-only: true
+      - name: Test the package with croc ${{ needs.version.outputs.test }}
+        env:
+          CROC: ${{ needs.version.outputs.test }}
+          DISTRO: ${{ matrix.distro }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          test/croc/version.sh "$CROC"
+          test/packages/run.sh "$DISTRO" "$ARCH"
+      - name: Show the log
+        if: always()
+        env:
+          LOG: test/packages/evidence/${{ matrix.distro }}-${{ matrix.arch }}.log
+        run: cat "$LOG"
+
+  # The only job that can write, and it runs nothing from croc.
+  report:
+    needs: [version, packages]
+    if: always() && needs.version.result == 'success' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PINNED: ${{ needs.version.outputs.pinned }}
+          LATEST: ${{ needs.version.outputs.latest }}
+          RESULT: ${{ needs.packages.result }}
+        run: test/croc/report.sh "$PINNED" "$LATEST" "$RESULT"

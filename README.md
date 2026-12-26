@@ -159,6 +159,8 @@ The Go tests cover the setup command and the sign-in page. The sign-in test goes
 
 `test/packages/run.sh` builds the `.deb` and `.rpm` with GoReleaser and installs each in a throwaway Ubuntu 24.04 and Rocky Linux 9 container, on amd64 and arm64, with systemd running. It checks that nothing is enabled or started, runs the setup command with the example values (on arm64, which has no croc-web download, it follows the steps by hand), signs in through nginx, and removes the package. Docker cannot give systemd credentials to a unit, so in the container croc-login reads the password file directly; everything else runs as packaged. The same `check.sh` has also passed on a fresh Ubuntu 24.04 VM, where the unit runs exactly as packaged, and `test/packages/homebrew.sh` checks the setup command there with croc and croc-login from Homebrew. `run.sh` needs `goreleaser` and Docker; the logs of the last run are in [`test/packages/evidence/`](test/packages/evidence/).
 
+The install commands use a croc version that these tests passed with, not the latest one. `test/croc/version.sh` prints it, and `test/croc/version.sh X.Y.Z` sets it in this README and in the tests. Once a week the [`croc` workflow](.github/workflows/croc.yml) looks for a newer croc release, runs the package tests with it, and opens an issue with the result.
+
 ## Configure
 
 croc-login reads three environment variables:
