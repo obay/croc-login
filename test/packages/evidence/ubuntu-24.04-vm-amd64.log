@@ -1,7 +1,7 @@
 
 ==> System: Ubuntu 24.04.4 LTS, x86_64, systemd 255
 
-==> apt install croc-login_v0.2.0-next_linux_amd64.deb
+==> apt install croc-login_v0.3.0-next_linux_amd64.deb
 The following additional packages will be installed:
   nginx nginx-common
 Suggested packages:
@@ -10,15 +10,15 @@ The following NEW packages will be installed:
   croc-login nginx nginx-common
 0 upgraded, 3 newly installed, 0 to remove and 263 not upgraded.
 Need to get 572 kB/4633 kB of archives.
-After this operation, 11.4 MB of additional disk space will be used.
+After this operation, 11.5 MB of additional disk space will be used.
 Preconfiguring packages ...
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 75037 files and directories currently installed.)
-Unpacking croc-login (0.2.0~next) ...
+Unpacking croc-login (0.3.0~next) ...
 Unpacking nginx-common (1.24.0-2ubuntu7.23) ...
 Unpacking nginx (1.24.0-2ubuntu7.23) ...
 Setting up nginx-common (1.24.0-2ubuntu7.23) ...
 Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.
-Setting up croc-login (0.2.0~next) ...
+Setting up croc-login (0.3.0~next) ...
 
 croc-login is installed in /opt/croc. It is not enabled or started.
 To finish setup:
@@ -76,12 +76,12 @@ Service restarts being deferred:
 No containers need to be restarted.
 
 User sessions running outdated binaries:
- ubuntu @ session #5: sshd[1319]
- ubuntu @ user manager service: systemd[1068]
+ ubuntu @ session #5: sshd[1316]
+ ubuntu @ user manager service: systemd[1049]
 
 No VM guests are running outdated hypervisor (qemu) binaries on this host.
-croc-web_v11.7.4_Linux-amd64.tar.gz: OK
-croc_v11.7.4_Linux-64bit.tar.gz: OK
+croc-web_v11.7.5_Linux-amd64.tar.gz: OK
+croc_v11.7.5_Linux-64bit.tar.gz: OK
 note: systemd credentials work; croc-login runs as packaged
 
 ==> /opt/croc/croc-login setup --site files.example.com --relay 10.0.0.5 --user ada
@@ -133,9 +133,9 @@ Reading state information...
 The following packages will be REMOVED:
   croc-login
 0 upgraded, 0 newly installed, 1 to remove and 256 not upgraded.
-After this operation, 9845 kB disk space will be freed.
+After this operation, 9849 kB disk space will be freed.
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 75061 files and directories currently installed.)
-Removing croc-login (0.2.0~next) ...
+Removing croc-login (0.3.0~next) ...
 ok: removed; croc-login is inactive
 
 ALL CHECKS PASSED on Ubuntu 24.04.4 LTS x86_64
