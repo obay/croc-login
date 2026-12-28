@@ -3,10 +3,10 @@
 
 ==> Homebrew, croc and croc-login
 croc version 11.7.5
-cask binary: /home/linuxbrew/.linuxbrew/Caskroom/croc-login/0.2.0/croc-login, replaced by the snapshot under test
+cask binary: /home/linuxbrew/.linuxbrew/Caskroom/croc-login/0.3.0/croc-login, replaced by the snapshot under test
 
-==> croc-web 11.7.4 and a certificate
-croc-web_v11.7.4_Linux-amd64.tar.gz: OK
+==> croc-web 11.7.5 and a certificate
+croc-web_v11.7.5_Linux-amd64.tar.gz: OK
 
 ==> /home/linuxbrew/.linuxbrew/bin/croc-login setup --site files.example.com --relay 10.0.0.5 --user ada
 created the password in /opt/croc/password; save it in your password manager, it is not shown again:
